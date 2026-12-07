@@ -13,6 +13,10 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @weave/server db:generate",
+    "db:migrate": "pnpm --filter @weave/server db:migrate",
+    "db:deploy": "pnpm --filter @weave/server db:deploy",
+    "db:studio": "pnpm --filter @weave/server db:studio",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
     "prepare": "husky"
