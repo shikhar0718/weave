@@ -37,8 +37,10 @@ usage (`SW-052`+), MinIO/S3 adapter, production deployment config.
 - **Pure parser + module singleton:** export `parseEnv(source: NodeJS.ProcessEnv)` (pure,
   testable) and `env = parseEnv(process.env)` (validated at import time). Do **not** call
   `process.exit()` inside the parser — tests must be able to pass bad objects to it.
-- **Fail-fast:** import the module for its side effect at the top of `app.ts`:
-  `import "./common/config/env.js";`. A missing/invalid var throws before the server listens.
+- **Fail-fast:** `server.ts` imports `{ env }` from `./common/config/env.js` and uses
+  `env.PORT` / `env.LOG_LEVEL`. The import evaluates the validated singleton before the server
+  listens, so a missing/invalid var throws immediately. `app.ts` stays free of env concerns,
+  which keeps Supertest tests simple.
 - **No `//` comments in `.env` files** — use `#`. (See the broken line in the current server
   template, section 3.)
 - **Compose env source:** root `.env` + `docker compose --env-file .env -f infra/docker-compose.yml …`
@@ -74,7 +76,7 @@ apps/server/
 ├── .env.example                           # FIX + expand
 ├── package.json                           # + zod dependency
 └── src/
-    ├── app.ts                             # + import "./common/config/env.js" (first line)
+    ├── server.ts                          # imports env, uses env.PORT / env.LOG_LEVEL
     └── common/config/
         ├── env.ts                         # NEW: Zod schema + parseEnv + env
         └── env.test.ts                    # NEW: unit tests
@@ -105,7 +107,10 @@ export type Env = z.infer<typeof envSchema>;
 export function parseEnv(source: NodeJS.ProcessEnv): Env {
   const result = envSchema.safeParse(source);
   if (!result.success) {
-    throw new Error(`Invalid environment variables:\n${z.prettifyError(result.error)}`);
+    const issues = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("\n");
+    throw new Error(`Invalid environment variables:\n${issues}`);
   }
   return result.data;
 }
@@ -231,10 +236,12 @@ const validEnv = {
 expect(() => parseEnv({})).toThrow(/Invalid environment variables/);
 ```
 
-### 4.5 `apps/server/src/app.ts`
+### 4.5 `apps/server/src/server.ts`
 
-- [ ] Add `import "./common/config/env.js";` as the **first** import so every entrypoint that
-      builds the app validates env. Keep `createApp({ logLevel?: string })` unchanged.
+- [ ] Import `env` from `./common/config/env.js` and replace `Number(process.env.PORT)` /
+      `process.env.LOG_LEVEL` with `env.PORT` / `env.LOG_LEVEL`.
+- [ ] Keep `createApp({ logLevel?: string })` in `app.ts` unchanged — health tests import it
+      directly and should not need a full env.
 
 ---
 
@@ -258,8 +265,8 @@ expect(() => parseEnv({})).toThrow(/Invalid environment variables/);
 cp .env.example .env
 cp apps/server/.env.example apps/server/.env   # if missing
 docker compose --env-file .env -f infra/docker-compose.yml up -d
-docker compose -f infra/docker-compose.yml ps
-docker compose -f infra/docker-compose.yml logs --tail=50
+docker compose --env-file .env -f infra/docker-compose.yml ps
+docker compose --env-file .env -f infra/docker-compose.yml logs --tail=50
 
 pnpm add --filter @weave/server zod
 pnpm --filter @weave/server test
@@ -271,7 +278,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
 pnpm --filter @weave/server dev
 curl http://localhost:3001/api/v1/health
 
-docker compose -f infra/docker-compose.yml down
+docker compose --env-file .env -f infra/docker-compose.yml down
 ```
 
 Optional manual proof of fail-fast:
