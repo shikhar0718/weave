@@ -8,15 +8,16 @@ AI-powered real-time collaborative workspace combining real-time communication, 
 - `apps/server` — Express + Socket.IO + Hocuspocus backend (planned: `SW-003`)
 - `packages/shared` — Shared Zod schemas, API DTOs, error codes, and real-time types
 
-## Frontend development
+## Local development
 
 ```bash
 cp apps/web/.env.example apps/web/.env
-pnpm --filter @weave/web dev
+pnpm --filter @weave/web dev # http://localhost:3000
+pnpm --filter @weave/server dev # http://localhost:3001
 ```
 
 The Next.js origin proxies `/api/v1/*` to `BACKEND_URL` so refresh cookies stay first-party.
-The backend is not scaffolded until `SW-003`, so proxied calls will fail until then.
+`GET /api/v1/health` is available once the server is running.
 
 ## Scripts
 
