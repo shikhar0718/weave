@@ -188,8 +188,8 @@ export function HealthMonitor() {
       <div
         className={cn(
           "relative overflow-hidden rounded-2xl border p-6 transition-colors duration-300 sm:p-8",
-          isUp && "border-emerald-500/35 bg-emerald-500/[0.04]",
-          isDown && "border-rose-500/35 bg-rose-500/[0.04]",
+          isUp && "border-emerald-500/35 bg-emerald-500/4",
+          isDown && "border-rose-500/35 bg-rose-500/4",
           status === "checking" && "border-border bg-card",
         )}
       >
