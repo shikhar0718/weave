@@ -12,8 +12,9 @@ AI-powered real-time collaborative workspace combining real-time communication, 
 
 ```bash
 cp apps/web/.env.example apps/web/.env
+cp apps/server/.env.example apps/server/.env
 pnpm --filter @weave/web dev # http://localhost:3000
-pnpm --filter @weave/server dev # http://localhost:3001
+pnpm --filter @weave/server dev # PORT comes from apps/server/.env
 ```
 
 The Next.js origin proxies `/api/v1/*` to `BACKEND_URL` so refresh cookies stay first-party.

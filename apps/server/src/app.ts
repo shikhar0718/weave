@@ -4,15 +4,14 @@ import cors from "cors";
 import express, { type Express, type Request } from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
-import { createApiError, ErrorCode } from "@weave/shared";
-import { errorHandler } from "./middleware/error-handler.js";
-import { healthPath, healthRouter } from "./routes/health.js";
+import { API_PREFIX } from "@weave/shared";
+import { errorHandler, notFoundHandler } from "./common/middleware/index.js";
+import { healthRouter } from "./modules/health/index.js";
 
 export interface AppOptions {
   logLevel?: string;
 }
 
-/** Express app factory so integration tests can import it directly. */
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
 
@@ -34,12 +33,9 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
 
-  app.use(healthPath, healthRouter);
+  app.use(`${API_PREFIX}/health`, healthRouter);
 
-  app.use((_req, res) => {
-    const requestId = res.locals.requestId as string | undefined;
-    res.status(404).json(createApiError(ErrorCode.NOT_FOUND, "Route not found", { requestId }));
-  });
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;

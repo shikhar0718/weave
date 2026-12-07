@@ -1,11 +1,21 @@
 import pino from "pino";
 import { createApp } from "./app.js";
 
-const port = Number(process.env.PORT ?? 3001);
-const logger = pino({ level: process.env.LOG_LEVEL ?? "info" });
-const app = createApp();
+const portValue = process.env.PORT;
 
-const server = app.listen(port, () => {
+if (!portValue) {
+  throw new Error("PORT is required. Set it in apps/server/.env (see .env.example).");
+}
+
+const port = Number(portValue);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`PORT must be a valid TCP port, got: ${portValue}`);
+}
+
+const logger = pino({ level: process.env.LOG_LEVEL ?? "info" });
+
+const server = createApp().listen(port, () => {
   logger.info({ port }, "weave-server listening");
 });
 
