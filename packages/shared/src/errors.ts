@@ -27,12 +27,14 @@ export function createApiError(
   message: string,
   options?: { details?: unknown; requestId?: string },
 ): ApiErrorResponse {
+  const requestId = options?.requestId?.trim();
+
   return {
     error: {
       code,
       message,
       ...(options?.details !== undefined ? { details: options.details } : {}),
-      ...(options?.requestId !== undefined ? { requestId: options.requestId } : {}),
+      ...(requestId ? { requestId } : {}),
     },
   };
 }

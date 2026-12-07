@@ -32,4 +32,20 @@ describe("@weave/shared", () => {
       },
     });
   });
+
+  it("omits empty or whitespace-only requestId while preserving falsy details", () => {
+    const response = createApiError(ErrorCode.CONFLICT, "Already exists", {
+      details: 0,
+      requestId: "   ",
+    });
+
+    expect(response).toEqual({
+      error: {
+        code: "CONFLICT",
+        message: "Already exists",
+        details: 0,
+      },
+    });
+    expect("requestId" in response.error).toBe(false);
+  });
 });

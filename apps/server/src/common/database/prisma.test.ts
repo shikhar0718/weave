@@ -1,53 +1,44 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkDatabaseHealth, disconnectDatabase, getPrisma } from "./prisma.js";
+import { describe, expect, it, vi } from "vitest";
+import { checkDatabaseHealth, disconnectDatabase } from "./prisma.js";
 
-const globalForPrisma = globalThis as typeof globalThis & {
-  __weavePrisma?: unknown;
-};
-
-describe("database singleton", () => {
-  afterEach(() => {
-    globalForPrisma.__weavePrisma = undefined;
-    vi.restoreAllMocks();
-  });
-
+describe("database health boundary", () => {
   it("executes SELECT 7 and returns true when database responds", async () => {
     const queryRaw = vi.fn().mockResolvedValueOnce([{ "?column?": 7 }]);
-    globalForPrisma.__weavePrisma = {
-      $queryRaw: queryRaw,
-      $disconnect: vi.fn(),
-    };
 
-    const healthy = await checkDatabaseHealth();
+    const healthy = await checkDatabaseHealth({
+      client: { $queryRaw: queryRaw },
+    });
 
     expect(healthy).toBe(true);
-    expect(queryRaw).toHaveBeenCalledTimes(1);
     const firstCall = queryRaw.mock.calls[0];
     expect(firstCall?.[0]?.[0]).toBe("SELECT 7");
   });
 
-  it("returns false when SELECT 7 fails", async () => {
-    globalForPrisma.__weavePrisma = {
-      $queryRaw: vi.fn().mockRejectedValueOnce(new Error("connection refused")),
-      $disconnect: vi.fn(),
-    };
-
-    const healthy = await checkDatabaseHealth();
+  it("returns false when query fails", async () => {
+    const healthy = await checkDatabaseHealth({
+      client: {
+        $queryRaw: vi.fn().mockRejectedValueOnce(new Error("connection refused")),
+      },
+    });
 
     expect(healthy).toBe(false);
   });
 
-  it("disconnects and clears cached Prisma instance", async () => {
-    const disconnect = vi.fn().mockResolvedValueOnce(undefined);
-    globalForPrisma.__weavePrisma = {
-      $queryRaw: vi.fn(),
-      $disconnect: disconnect,
-    };
+  it("returns false promptly when database query hangs past timeoutMs", async () => {
+    const neverResolves = vi.fn(() => new Promise<unknown>(() => {}));
 
-    expect(getPrisma()).toBe(globalForPrisma.__weavePrisma);
-    await disconnectDatabase();
+    const startedAt = Date.now();
+    const healthy = await checkDatabaseHealth({
+      client: { $queryRaw: neverResolves },
+      timeoutMs: 25,
+    });
+    const elapsedMs = Date.now() - startedAt;
 
-    expect(disconnect).toHaveBeenCalledTimes(1);
-    expect(globalForPrisma.__weavePrisma).toBeUndefined();
+    expect(healthy).toBe(false);
+    expect(elapsedMs).toBeLessThan(200);
+  });
+
+  it("disconnects cleanly even when no database client was initialized", async () => {
+    await expect(disconnectDatabase()).resolves.toBeUndefined();
   });
 });

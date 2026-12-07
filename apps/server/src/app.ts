@@ -10,6 +10,24 @@ import { healthRouter } from "./modules/health/index.js";
 
 export interface AppOptions {
   logLevel?: string;
+  corsOrigin?: string | string[];
+}
+
+function resolveCorsOrigin(corsOrigin?: string | string[]): boolean | string[] {
+  if (Array.isArray(corsOrigin)) {
+    const origins = corsOrigin.map((o) => o.trim()).filter(Boolean);
+    return origins.length > 0 ? origins : false;
+  }
+
+  if (typeof corsOrigin === "string") {
+    const origins = corsOrigin
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean);
+    return origins.length > 0 ? origins : false;
+  }
+
+  return process.env.NODE_ENV === "production" ? false : true;
 }
 
 export function createApp(options: AppOptions = {}): Express {
@@ -17,7 +35,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.disable("x-powered-by");
   app.use(helmet());
-  app.use(cors({ origin: true, credentials: true }));
+  app.use(cors({ origin: resolveCorsOrigin(options.corsOrigin), credentials: true }));
   app.use((req, res, next) => {
     const requestId = randomUUID();
     res.locals.requestId = requestId;

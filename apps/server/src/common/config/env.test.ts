@@ -69,6 +69,33 @@ describe("server env", () => {
     expect(() => parseEnv({ ...validEnv, JWT_SECRET: "too-short" })).toThrow(/JWT_SECRET/);
   });
 
+  it("rejects whitespace-only JWT_SECRET", () => {
+    expect(() => parseEnv({ ...validEnv, JWT_SECRET: " ".repeat(32) })).toThrow(/JWT_SECRET/);
+  });
+
+  it("rejects deceptive postgresfoo:// database URLs", () => {
+    expect(() =>
+      parseEnv({ ...validEnv, DATABASE_URL: "postgresfoo://weave:weave@localhost:5432/weave" }),
+    ).toThrow(/DATABASE_URL/);
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        DATABASE_URL_UNPOOLED: "postgresfoo://weave:weave@localhost:5432/weave",
+      }),
+    ).toThrow(/DATABASE_URL_UNPOOLED/);
+  });
+
+  it("validates comma-separated CORS_ORIGIN URLs when provided", () => {
+    expect(
+      parseEnv({ ...validEnv, CORS_ORIGIN: "https://weave.app, http://localhost:3000" })
+        .CORS_ORIGIN,
+    ).toBe("https://weave.app, http://localhost:3000");
+
+    expect(() => parseEnv({ ...validEnv, CORS_ORIGIN: "not-a-valid-origin" })).toThrow(
+      /CORS_ORIGIN/,
+    );
+  });
+
   it("rejects an invalid NODE_ENV", () => {
     expect(() => parseEnv({ ...validEnv, NODE_ENV: "staging" })).toThrow(/NODE_ENV/);
   });

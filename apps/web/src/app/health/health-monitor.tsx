@@ -116,6 +116,9 @@ export function HealthMonitor() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const prevStatusRef = useRef<BackendStatus>("checking");
+  const latestRequestIdRef = useRef(0);
+  const manualControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   const applyProbeResult = useCallback((result: ProbeResult, source: "auto" | "manual") => {
     const previous = prevStatusRef.current;
@@ -143,22 +146,37 @@ export function HealthMonitor() {
   }, []);
 
   const handleManualAction = useCallback(async () => {
+    manualControllerRef.current?.abort();
+    const controller = new AbortController();
+    manualControllerRef.current = controller;
+    const requestId = ++latestRequestIdRef.current;
+
     setIsRefreshing(true);
     try {
-      const result = await probeBackendHealth();
-      applyProbeResult(result, "manual");
+      const result = await probeBackendHealth(controller.signal);
+      if (
+        isMountedRef.current &&
+        !controller.signal.aborted &&
+        requestId === latestRequestIdRef.current
+      ) {
+        applyProbeResult(result, "manual");
+      }
     } finally {
-      setIsRefreshing(false);
+      if (isMountedRef.current && manualControllerRef.current === controller) {
+        setIsRefreshing(false);
+      }
     }
   }, [applyProbeResult]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     const controller = new AbortController();
     let cancelled = false;
 
     async function runCheck() {
+      const requestId = ++latestRequestIdRef.current;
       const result = await probeBackendHealth(controller.signal);
-      if (!cancelled && !controller.signal.aborted) {
+      if (!cancelled && !controller.signal.aborted && requestId === latestRequestIdRef.current) {
         applyProbeResult(result, "auto");
       }
     }
@@ -173,7 +191,9 @@ export function HealthMonitor() {
 
     return () => {
       cancelled = true;
+      isMountedRef.current = false;
       controller.abort();
+      manualControllerRef.current?.abort();
       if (intervalId !== undefined) {
         window.clearInterval(intervalId);
       }
