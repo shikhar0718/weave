@@ -49,6 +49,15 @@ describe("server env", () => {
     expect(() => parseEnv({ ...validEnv, DATABASE_URL: "mysql://localhost/db" })).toThrow(
       /DATABASE_URL/,
     );
+    expect(
+      parseEnv({
+        ...validEnv,
+        DATABASE_URL_UNPOOLED: "postgresql://weave:weave@ep-demo.aws.neon.tech/neondb",
+      }).DATABASE_URL_UNPOOLED,
+    ).toBe("postgresql://weave:weave@ep-demo.aws.neon.tech/neondb");
+    expect(() => parseEnv({ ...validEnv, DATABASE_URL_UNPOOLED: "mysql://localhost/db" })).toThrow(
+      /DATABASE_URL_UNPOOLED/,
+    );
     expect(() => parseEnv({ ...validEnv, REDIS_URL: undefined })).toThrow(/REDIS_URL/);
     expect(() => parseEnv({ ...validEnv, REDIS_URL: "http://localhost:6379" })).toThrow(
       /REDIS_URL/,

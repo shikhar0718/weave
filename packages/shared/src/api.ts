@@ -6,6 +6,13 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface ReadinessResponse {
+  ok: boolean;
+  service: string;
+  database: "up" | "down";
+  timestamp: string;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   nextCursor: string | null;

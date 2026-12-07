@@ -6,6 +6,12 @@ export const envSchema = z.object({
   DATABASE_URL: z.url().refine((value) => value.startsWith("postgres"), {
     message: "DATABASE_URL must be a postgres:// URL",
   }),
+  DATABASE_URL_UNPOOLED: z
+    .url()
+    .refine((value) => value.startsWith("postgres"), {
+      message: "DATABASE_URL_UNPOOLED must be a postgres:// URL",
+    })
+    .optional(),
   REDIS_URL: z.url().refine((value) => value.startsWith("redis://"), {
     message: "REDIS_URL must be a redis:// URL",
   }),

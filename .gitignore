@@ -25,3 +25,4 @@ Thumbs.db
 # Local uploads & runtime data
 uploads/
 tmp/
+.neon
